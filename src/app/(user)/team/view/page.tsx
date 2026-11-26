@@ -54,7 +54,7 @@ export default function TeamViewPage() {
         {!loading && !error && members.length > 0 && <div className="member-list panel-card">
           {members.map((member) => (
             <div className="member-row" key={member.userID}>
-              {member.totalDeposits ?? <span className="member-avatar"><Icon icon="lucide:user" width="18" /><span className="member-dot" /></span>}
+              <span className="member-avatar"><Icon icon="lucide:user" width="18" />{member.totalDeposits ?? <span className="member-dot" />}</span>
               <div className="min-w-0 flex-1">
                 <p className="member-email">{member.email}</p>
                 <p className="member-id">{t("ID:")}{member.userID}</p>
