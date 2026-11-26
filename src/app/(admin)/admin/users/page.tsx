@@ -3,39 +3,46 @@
 import React, { useState, useMemo } from "react";
 import { useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
+import { useQuery } from "@tanstack/react-query";
+import { adminApi } from "@/lib/endpoints";
 import { useAdminUsers } from "@/hooks/queries/useAdminUsers";
 import { useToggleUserSuspend } from "@/hooks/queries/useAdminActions";
 import type { UserProfile } from "@/lib/types";
 import { formatUSD } from "@/lib/admin-format";
 
 type StatusFilter = "all" | "active" | "suspended";
+const PAGE_SIZE = 30;
 
 export default function UsersPage() {
   const router = useRouter();
-  const { data: usersResponse, isLoading } = useAdminUsers();
+  const [page, setPage] = useState(1);
+  const [searchInput, setSearchInput] = useState("");
+  const [activeSearch, setActiveSearch] = useState("");
+  const usersQuery = useAdminUsers(page, PAGE_SIZE);
+  const searchQuery = useQuery({
+    queryKey: ["admin", "users", "search", activeSearch],
+    queryFn: () => adminApi.users.search({ keyword: activeSearch }),
+    enabled: Boolean(activeSearch),
+  });
   const toggleSuspend = useToggleUserSuspend();
-  const users: UserProfile[] = usersResponse?.data ?? [];
+  const users: UserProfile[] = activeSearch ? searchQuery.data ?? [] : usersQuery.data?.data ?? [];
+  const isLoading = activeSearch ? searchQuery.isLoading : usersQuery.isLoading;
+  const currentPage = usersQuery.data?.pagination.page ?? page;
+  const totalPages = usersQuery.data?.pagination.totalPages ?? 1;
 
-  const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [processingUserId, setProcessingUserId] = useState<string | null>(null);
   const [actionError, setActionError] = useState("");
 
   const filtered = useMemo(() => {
     return users.filter((u) => {
-      const matchSearch =
-        !search ||
-        u.firstName?.toLowerCase().includes(search.toLowerCase()) ||
-        u.lastName?.toLowerCase().includes(search.toLowerCase()) ||
-        u.email?.toLowerCase().includes(search.toLowerCase()) ||
-        u.userID?.toLowerCase().includes(search.toLowerCase());
       const matchStatus =
         statusFilter === "all" ||
         (statusFilter === "active" && !u.isSuspended) ||
         (statusFilter === "suspended" && u.isSuspended);
-      return matchSearch && matchStatus;
+      return matchStatus;
     });
-  }, [users, search, statusFilter]);
+  }, [users, statusFilter]);
 
   const countByStatus = useMemo(() => ({
     all: users.length,
@@ -55,42 +62,58 @@ export default function UsersPage() {
     }
   };
 
+  function submitSearch(event: React.FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setPage(1);
+    setActiveSearch(searchInput.trim());
+  }
+
+  function clearSearch() {
+    setSearchInput("");
+    setActiveSearch("");
+    setPage(1);
+  }
+
   return (
     <div className="p-4 sm:p-6 space-y-5 sm:space-y-6">
       <div>
         <h1 className="text-xl sm:text-2xl font-bold text-white">Users</h1>
         <p className="text-xs sm:text-sm mt-1" style={{ color: "#9aa3b0" }}>
-          {isLoading ? "Loading..." : `${users.length} users total`}
+          {isLoading ? "Loading..." : activeSearch ? `${users.length} matching users` : `${(usersQuery.data?.pagination.total ?? users.length).toLocaleString()} users total`}
         </p>
       </div>
 
-      <div className="relative">
-        <Icon icon="mdi:magnify" width={18} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#6b7785" }} />
-        <input
-          type="text"
-          placeholder="Search by name, email, or ID..."
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm text-white placeholder-penny-text-muted outline-none"
-          style={{ background: "#151d2d", border: "1px solid #252f45" }}
-        />
-      </div>
+      <form onSubmit={submitSearch} className="flex gap-2">
+        <label className="relative min-w-0 flex-1">
+          <span className="sr-only">Search users by name, email, or ID</span>
+          <Icon icon="mdi:magnify" width={18} className="absolute left-3 top-1/2 -translate-y-1/2" style={{ color: "#6b7785" }} />
+          <input type="search" placeholder="Search by name, email, or ID..." value={searchInput} onChange={(e) => setSearchInput(e.target.value)} className="w-full pl-10 pr-4 py-2.5 rounded-xl text-sm text-white placeholder-penny-text-muted outline-none" style={{ background: "#151d2d", border: "1px solid #252f45" }} />
+        </label>
+        <button type="submit" className="rounded-xl px-4 text-sm font-semibold" style={{ background: "#00d4a1", color: "#0d1624" }}>Search</button>
+        {activeSearch && <button type="button" onClick={clearSearch} className="rounded-xl border px-4 text-sm text-white" style={{ borderColor: "#252f45" }}>Clear</button>}
+      </form>
 
-      <div className="flex gap-4 overflow-x-auto pb-2 -mx-1 px-1">
-        {(["all", "active", "suspended"] as StatusFilter[]).map((s) => (
-          <button
-            key={s}
-            onClick={() => setStatusFilter(s)}
-            className="shrink-0 px-4 py-2 rounded-xl text-xs font-semibold capitalize"
-            style={{
-              background: statusFilter === s ? "#00d4a1" : "#151d2d",
-              color: statusFilter === s ? "#0d1624" : "#9aa3b0",
-              border: statusFilter === s ? "none" : "1px solid #252f45",
-            }}
-          >
-            {s} ({countByStatus[s]})
-          </button>
-        ))}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex min-w-0 gap-3 overflow-x-auto pb-1">
+          {(["all", "active", "suspended"] as StatusFilter[]).map((s) => (
+            <button
+              key={s}
+              onClick={() => setStatusFilter(s)}
+              className="shrink-0 px-4 py-2 rounded-xl text-xs font-semibold capitalize"
+              style={{
+                background: statusFilter === s ? "#00d4a1" : "#151d2d",
+                color: statusFilter === s ? "#0d1624" : "#9aa3b0",
+                border: statusFilter === s ? "none" : "1px solid #252f45",
+              }}
+            >
+              {s} ({countByStatus[s]})
+            </button>
+          ))}
+        </div>
+        <div className="flex shrink-0 items-center gap-2 rounded-xl px-4 py-2" style={{ background: "#151d2d", border: "1px solid #252f45" }}>
+          <span className="text-xs" style={{ color: "#9aa3b0" }}>Total users</span>
+          <span className="text-sm font-bold text-white">{isLoading ? "—" : (usersQuery.data?.pagination.total ?? users.length).toLocaleString()}</span>
+        </div>
       </div>
 
       {actionError && (
@@ -101,6 +124,8 @@ export default function UsersPage() {
           </button>
         </div>
       )}
+
+      {(usersQuery.error || searchQuery.error) && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{(usersQuery.error || searchQuery.error) instanceof Error ? (usersQuery.error || searchQuery.error as Error).message : "Could not load users."}</p>}
 
       <div className="grid grid-cols-1 xs:grid-cols-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3 sm:gap-4">
         {isLoading ? (
@@ -199,6 +224,15 @@ export default function UsersPage() {
           })
         )}
       </div>
+      {!activeSearch && totalPages > 1 && (
+        <footer className="flex items-center justify-between rounded-xl border px-4 py-3 text-sm" style={{ borderColor: "#252f45", color: "#9aa3b0" }}>
+          <span>Page {currentPage} of {totalPages}</span>
+          <div className="flex gap-2">
+            <button type="button" disabled={page <= 1} onClick={() => setPage((value) => Math.max(1, value - 1))} className="rounded-lg border px-3 py-1.5 text-white disabled:opacity-40" style={{ borderColor: "#252f45" }}>Previous</button>
+            <button type="button" disabled={page >= totalPages} onClick={() => setPage((value) => Math.min(totalPages, value + 1))} className="rounded-lg border px-3 py-1.5 text-white disabled:opacity-40" style={{ borderColor: "#252f45" }}>Next</button>
+          </div>
+        </footer>
+      )}
     </div>
   );
 }
