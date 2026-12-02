@@ -9,11 +9,13 @@ export interface SignUpDto { email: string; password: string; firstName?: string
 export interface LoginDto { email: string; password: string }
 export interface ProviderSignInDto { idToken: string; firstName?: string; lastName?: string; referral_code?: string }
 export interface ForgotPasswordDto { email: string }
+export interface VerifyPasswordResetCodeDto { email: string; code: string }
 export interface ResetPasswordDto { token: string; newPassword: string }
 export interface RefreshTokenDto { refreshToken: string }
 export interface AuthUser { _id: string; userID: string; email: string; firstName: string; lastName: string; authType?: string }
 export interface AuthResponse extends SuccessMessageResponse { accessToken: string; refreshToken: string; user: AuthUser }
-export interface ForgotPasswordResponse extends SuccessMessageResponse { resetToken?: string }
+export interface ForgotPasswordResponse extends SuccessMessageResponse { code?: string }
+export interface VerifyPasswordResetCodeResponse extends SuccessMessageResponse { token: string }
 
 // Profile request DTOs and response
 export interface UpdateProfileDto { firstName?: string; lastName?: string; phone?: string; profileImage?: string }

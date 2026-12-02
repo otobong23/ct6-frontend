@@ -29,7 +29,7 @@ export default function NewPasswordPage() {
       next.confirmPassword = "Password Dosen't match";
     setErrors(next);
     if (Object.keys(next).length === 0) {
-      const token = sessionStorage.getItem("passwordResetCode");
+      const token = sessionStorage.getItem("passwordResetToken");
       if (!token) {
         setApiError("Your password reset session has expired. Request a new code.");
         return;
@@ -39,7 +39,7 @@ export default function NewPasswordPage() {
       try {
         await authApi.resetPassword({ token, newPassword: password });
         sessionStorage.removeItem("passwordResetEmail");
-        sessionStorage.removeItem("passwordResetCode");
+        sessionStorage.removeItem("passwordResetToken");
         router.replace("/login?passwordReset=1");
       } catch (error) {
         setApiError(error instanceof Error ? error.message : "Could not reset password. Please request a new code.");

@@ -28,7 +28,7 @@ export default function ForgotPasswordPage() {
     try {
       await authApi.forgotPassword({ email: email.trim() });
       sessionStorage.setItem("passwordResetEmail", email.trim());
-      sessionStorage.removeItem("passwordResetCode");
+      sessionStorage.removeItem("passwordResetToken");
       router.push("/forgot-password/verify");
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : "Could not start password reset. Please try again.");
