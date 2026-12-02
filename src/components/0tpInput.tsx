@@ -29,6 +29,15 @@ export function OtpInput({
     }
   }
 
+  function handlePaste(e: React.ClipboardEvent<HTMLInputElement>) {
+    const pastedDigits = e.clipboardData.getData("text").replace(/\D/g, "").slice(0, length);
+    if (!pastedDigits) return;
+
+    e.preventDefault();
+    onChange(Array.from({ length }, (_, index) => pastedDigits[index] ?? ""));
+    inputsRef.current[Math.min(pastedDigits.length, length) - 1]?.focus();
+  }
+
   return (
     <div className="otp-row">
       {Array.from({ length }).map((_, i) => (
@@ -42,6 +51,8 @@ export function OtpInput({
           value={values[i] ?? ""}
           onChange={(e) => handleChange(i, e.target.value)}
           onKeyDown={(e) => handleKeyDown(i, e)}
+          onPaste={handlePaste}
+          autoComplete={i === 0 ? "one-time-code" : "off"}
           className="otp-box"
         />
       ))}
