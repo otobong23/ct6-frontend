@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
@@ -737,10 +738,14 @@ export default function UserDetailPage() {
         <div className="space-y-4 sm:space-y-6">
           <SectionCard title="Recent Transactions" icon="mdi:history"
             action={
-              txLoading ? undefined :
-              <span className="text-[10px] sm:text-xs font-semibold px-2 py-1 rounded-lg" style={{ background: "#0d1624", color: "#6b7785" }}>
-                {userTx.length} tx
-              </span>
+              <div className="flex items-center gap-2">
+                <span className="text-[10px] sm:text-xs font-semibold px-2 py-1 rounded-lg" style={{ background: "#0d1624", color: "#6b7785" }}>
+                  {txData?.pagination.total ?? userTx.length} tx
+                </span>
+                <Link href={`/admin/users/${encodeURIComponent(user._id)}/transactions`} className="text-xs font-semibold text-emerald-300 hover:text-emerald-200">
+                  View all
+                </Link>
+              </div>
             }
           >
             {txLoading ? (
