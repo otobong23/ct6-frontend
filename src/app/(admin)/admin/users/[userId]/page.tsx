@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
-import { useQuery, useQueryClient } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useAdminUsers } from "@/hooks/queries";
 import { useUpdateUser, useToggleUserSuspend, useToggleUserAdmin } from "@/hooks/queries/useAdminActions";
 import { adminApi } from "@/lib/endpoints";
@@ -133,6 +133,7 @@ export default function UserDetailPage() {
     walletPassword: "",
   });
   const [editError, setEditError] = useState("");
+  const [deleteOpen, setDeleteOpen] = useState(false);
   const [giftOpen, setGiftOpen] = useState(false);
   const [giftAmount, setGiftAmount] = useState("");
   const [giftNote, setGiftNote] = useState("");
@@ -143,6 +144,25 @@ export default function UserDetailPage() {
   const suspendMut = useToggleUserSuspend();
   const adminMut = useToggleUserAdmin();
   const qc = useQueryClient();
+  const deleteMut = useMutation({
+    mutationFn: () => adminApi.users.delete(user?._id ?? ""),
+    onSuccess: async () => {
+      if (typeof window !== "undefined" && user) {
+        localStorage.removeItem(`user_override_${user._id}`);
+        localStorage.removeItem(`user_override_${user.userID}`);
+      }
+      await Promise.all([
+        qc.invalidateQueries({ queryKey: ["admin", "users"] }),
+        qc.invalidateQueries({ queryKey: ["admin", "transactions"] }),
+        qc.invalidateQueries({ queryKey: ["admin", "user-transactions", userId] }),
+        qc.invalidateQueries({ queryKey: ["admin", "user-copy-trade-purchases", userId] }),
+        qc.invalidateQueries({ queryKey: ["admin", "copy-trade-purchases"] }),
+        qc.invalidateQueries({ queryKey: ["admin", "crews"] }),
+      ]);
+      setDeleteOpen(false);
+      router.replace("/admin/users");
+    },
+  });
 
   // ── Edit PnL state ─────────────────────────────────────────────────────────
   const [editingPnlTrade, setEditingPnlTrade] = useState<CopyTradePurchaseResponse | null>(null);
@@ -345,6 +365,26 @@ export default function UserDetailPage() {
 
   return (
     <>
+      {deleteOpen && (
+        <div className="fixed inset-0 z-80 flex items-center justify-center bg-black/80 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !deleteMut.isPending) setDeleteOpen(false); }}>
+          <section role="alertdialog" aria-modal="true" aria-labelledby="delete-user-title" className="w-full max-w-md rounded-2xl p-5 sm:p-6" style={{ background: "#151d2d", border: "1px solid #7f1d1d" }}>
+            <div className="mb-4 flex items-start gap-3">
+              <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-red-500/10 text-red-400"><Icon icon="mdi:alert-outline" width={22} /></span>
+              <div>
+                <h2 id="delete-user-title" className="text-lg font-bold text-white">Delete user account?</h2>
+                <p className="mt-1 text-sm text-penny-text-muted">This permanently deletes {user.email}, their transactions, crew data, copy-trading purchases, earners, and orders.</p>
+              </div>
+            </div>
+            {deleteMut.error && <p role="alert" className="mb-4 text-sm text-red-300">{deleteMut.error instanceof Error ? deleteMut.error.message : "Could not delete this user."}</p>}
+            <div className="flex gap-3">
+              <button type="button" disabled={deleteMut.isPending} onClick={() => setDeleteOpen(false)} className="flex-1 rounded-xl border border-[#303b50] py-3 text-sm font-semibold text-penny-text-muted disabled:opacity-50">Cancel</button>
+              <button type="button" disabled={deleteMut.isPending} onClick={() => deleteMut.mutate()} className="flex-1 rounded-xl bg-red-500 py-3 text-sm font-bold text-white disabled:opacity-50">
+                {deleteMut.isPending ? "Deleting..." : "Delete user"}
+              </button>
+            </div>
+          </section>
+        </div>
+      )}
       {giftOpen && (
         <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/80 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !giftPending) setGiftOpen(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="gift-user-title" className="w-full max-w-md rounded-2xl p-5 sm:p-6" style={{ background: "#151d2d", border: "1px solid #252f45" }}>
@@ -626,7 +666,7 @@ export default function UserDetailPage() {
           </div>
 
           {/* Quick Actions */}
-          <div className="flex items-center gap-2 sm:gap-3">
+          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <button
               type="button"
               onClick={() => { setGiftError(""); setGiftOpen(true); }}
@@ -659,6 +699,15 @@ export default function UserDetailPage() {
                 ? <Icon icon="mdi:loading" width={14} className="animate-spin" />
                 : <Icon icon="mdi:shield-account" width={14} className="sm:w-4 sm:h-4" />}
               {user.isAdmin ? "Remove Admin" : "Make Admin"}
+            </button>
+            <button
+              type="button"
+              onClick={() => { deleteMut.reset(); setDeleteOpen(true); }}
+              className="flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-xl text-xs sm:text-sm font-semibold transition-colors cursor-pointer"
+              style={{ background: "rgba(244,67,54,0.1)", color: "#F44336" }}
+            >
+              <Icon icon="mdi:delete-outline" width={15} />
+              Delete User
             </button>
           </div>
         </div>

@@ -120,6 +120,7 @@ export const adminApi = {
     list: (query?: PaginationQuery) => api<AdminUserListResponse>(`/admin/users${queryString(query)}`),
     search: (query: KeywordQuery) => api<AdminUserResponse[]>(`/admin/search/users${queryString(query)}`),
     update: (id: string, data: UpdateAdminUserDto) => api<AdminUserResponse>(`/admin/users/${encodeURIComponent(id)}`, { method: "PATCH", ...jsonBody(data) }),
+    delete: (id: string) => api<{ success: boolean; message: string; deleted: Record<string, number> }>(`/admin/users/${encodeURIComponent(id)}`, { method: "DELETE" }),
     gift: (id: string, data: { amount: number; note?: string }) => api<GiftUserBalanceResponse>(`/admin/users/${encodeURIComponent(id)}/gift`, { method: "POST", ...jsonBody(data) }),
   },
   transactions: {
