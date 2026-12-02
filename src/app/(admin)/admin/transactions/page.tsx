@@ -8,16 +8,17 @@ import { TransactionDetailsModal } from "@/components/admin/TransactionDetailsMo
 import { TransactionTypeFilter } from "@/components/TransactionTypeFilter";
 import { adminApi } from "@/lib/endpoints";
 import { formatTransactionDate, formatUSD } from "@/lib/admin-format";
-import { type TransactionResponse, type TransactionStatus, type TransactionType } from "@/lib/types";
+import { type TransactionResponse, type TransactionStatus, type TransactionStatusFilter, type TransactionType } from "@/lib/types";
 
 const PAGE_SIZE = 25;
 export default function AdminTransactionsPage() {
   const queryClient = useQueryClient();
   const [page, setPage] = useState(1);
   const [typeFilter, setTypeFilter] = useState<TransactionType | "all">("all");
+  const [statusFilter, setStatusFilter] = useState<TransactionStatusFilter>("all");
   const [actionError, setActionError] = useState("");
   const [selectedTransactionId, setSelectedTransactionId] = useState<string | null>(null);
-  const { data, isLoading, error } = useAdminTransactions(page, PAGE_SIZE, typeFilter);
+  const { data, isLoading, error } = useAdminTransactions(page, PAGE_SIZE, typeFilter, statusFilter);
   const updateStatus = useMutation({
     mutationFn: ({ id, status }: { id: string; status: TransactionStatus }) =>
       adminApi.transactions.updateStatus(id, { status }),
@@ -53,9 +54,25 @@ export default function AdminTransactionsPage() {
       {actionError && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{actionError}</p>}
       {error && <p role="alert" className="rounded-xl border border-red-500/30 bg-red-500/10 px-4 py-3 text-sm text-red-300">{error instanceof Error ? error.message : "Could not load transactions."}</p>}
 
-      <div className="max-w-xs">
-        <label htmlFor="admin-transaction-type" className="mb-2 block text-xs font-semibold text-penny-text-muted">Filter by type</label>
-        <TransactionTypeFilter id="admin-transaction-type" value={typeFilter} admin onChange={(value) => { setTypeFilter(value); setPage(1); }} />
+      <div className="grid max-w-2xl gap-4 sm:grid-cols-2">
+        <div>
+          <label htmlFor="admin-transaction-type" className="mb-2 block text-xs font-semibold text-penny-text-muted">Filter by type</label>
+          <TransactionTypeFilter id="admin-transaction-type" value={typeFilter} admin onChange={(value) => { setTypeFilter(value); setPage(1); }} />
+        </div>
+        <div>
+          <label htmlFor="admin-transaction-status" className="mb-2 block text-xs font-semibold text-penny-text-muted">Filter by status</label>
+          <select
+            id="admin-transaction-status"
+            value={statusFilter}
+            onChange={(event) => { setStatusFilter(event.target.value as TransactionStatusFilter); setPage(1); }}
+            className="w-full rounded-xl border border-[#303b50] bg-[#151d2d] px-3 py-2.5 text-sm text-white outline-none focus:border-emerald-400"
+          >
+            <option value="all">All statuses</option>
+            <option value="pending">Pending</option>
+            <option value="completed">Completed</option>
+            <option value="failed">Failed</option>
+          </select>
+        </div>
       </div>
 
       <section className="overflow-hidden rounded-2xl border border-[#252f45] bg-[#151d2d]">
