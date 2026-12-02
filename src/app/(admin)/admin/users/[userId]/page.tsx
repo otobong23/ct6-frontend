@@ -284,17 +284,7 @@ export default function UserDetailPage() {
 
   const { data: txData, isLoading: txLoading } = useQuery({
     queryKey: ["admin", "user-transactions", userId],
-    queryFn: async () => {
-      // The admin endpoint /admin/transactions doesn't accept userId as a query parameter,
-      // so we fetch the recent list and filter it client-side for this user.
-      const res = await adminApi.transactions.list({page: 1, limit: 100});
-      const filtered = (res.data ?? []).filter((transaction) =>
-        typeof transaction.userId === "string"
-          ? transaction.userId === userId
-          : transaction.userId?._id === userId
-      );
-      return { ...res, data: filtered };
-    },
+    queryFn: () => adminApi.transactions.list({ page: 1, limit: 100, user: userId }),
     enabled: !!userId,
   });
   const userTx = txData?.data ?? [];
@@ -355,7 +345,7 @@ export default function UserDetailPage() {
   return (
     <>
       {giftOpen && (
-        <div className="fixed inset-0 z-[70] flex items-center justify-center bg-black/80 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !giftPending) setGiftOpen(false); }}>
+        <div className="fixed inset-0 z-70 flex items-center justify-center bg-black/80 p-4" onMouseDown={(event) => { if (event.target === event.currentTarget && !giftPending) setGiftOpen(false); }}>
           <section role="dialog" aria-modal="true" aria-labelledby="gift-user-title" className="w-full max-w-md rounded-2xl p-5 sm:p-6" style={{ background: "#151d2d", border: "1px solid #252f45" }}>
             <div className="mb-5 flex items-center justify-between gap-3">
               <div>
