@@ -89,6 +89,9 @@ export const userApi = {
   walletPassword: {
     create: (data: { newPassword: string }) => api<SuccessMessageResponse>("/user/wallet-password", { method: "POST", ...jsonBody(data) }),
     change: (data: { currentPassword: string; newPassword: string }) => api<SuccessMessageResponse>("/user/wallet-password", { method: "PATCH", ...jsonBody(data) }),
+    sendResetCode: () => api<SuccessMessageResponse>("/user/wallet-password/forgot", { method: "POST" }),
+    verifyResetCode: (data: { code: string }) => api<SuccessMessageResponse & { token: string }>("/user/wallet-password/verify-code", { method: "POST", ...jsonBody(data) }),
+    reset: (data: { token: string; newPassword: string }) => api<SuccessMessageResponse>("/user/wallet-password/reset", { method: "POST", ...jsonBody(data) }),
   },
   crew: { get: () => api<CrewResponse | null>("/crew") },
 };
