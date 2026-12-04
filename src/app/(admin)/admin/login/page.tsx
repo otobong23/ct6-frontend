@@ -33,13 +33,6 @@ function AdminLoginForm() {
   setSubmitting(true);
   try {
     const res = await adminApi.auth.login({ email: email.trim(), password });
-    // Store the admin-namespaced tokens AND the regular tokens. Some routes
-    // (e.g. /transactions/*, /stocks) are shared between users and admins and
-    // read the regular token, and AuthContext bootstraps the session from it.
-    localStorage.setItem("adminAccessToken", res.accessToken);
-    localStorage.setItem("adminRefreshToken", res.refreshToken);
-    localStorage.setItem("accessToken", res.accessToken);
-    localStorage.setItem("refreshToken", res.refreshToken);
     localStorage.setItem("isAdmin", "true");
     // Drop any cached queries from a previous (user) session before navigating,
     // so the admin dashboard doesn't fire stale requests with the wrong scope.
@@ -237,3 +230,4 @@ export default function AdminLoginPage() {
     </div>
   );
 }
+

@@ -15,15 +15,11 @@ const handleAuthExpiry = (error: unknown) => {
   if (status === 401) {
     const isAdminRoute = window.location.pathname.startsWith("/admin");
     if (isAdminRoute) {
-      localStorage.removeItem("adminAccessToken");
-      localStorage.removeItem("adminRefreshToken");
-      if (window.location.pathname !== "/admin/login") {
+if (window.location.pathname !== "/admin/login") {
         window.location.replace("/admin/login");
       }
     } else {
-      localStorage.removeItem("accessToken");
-      localStorage.removeItem("refreshToken");
-      if (window.location.pathname !== "/") {
+if (window.location.pathname !== "/") {
         window.location.replace("/");
       }
     }
@@ -62,3 +58,4 @@ export function Providers({ children }: { children: React.ReactNode }) {
     </I18nProvider>
   );
 }
+

@@ -5,18 +5,11 @@ import type { UserProfile, AuthResponse } from "@/lib/types";
 
 type AuthContextValue = { user: UserProfile | null; loading: boolean; register: (data: Parameters<typeof authApi.signup>[0]) => Promise<void>; login: (email: string, password: string, admin?: boolean) => Promise<void>; signInWithGoogle: (idToken: string) => Promise<void>; signInWithApple: () => Promise<void>; logout: () => Promise<void>; refreshProfile: () => Promise<void> };
 const AuthContext = createContext<AuthContextValue | null>(null);
-const persist = (result: AuthResponse, isAdmin = false) => {
-  if (isAdmin) {
-    // Store both admin-namespace tokens (for admin-only routes) AND
-    // regular tokens (for /transactions/* routes that both admins and users hit).
-    localStorage.setItem("adminAccessToken", result.accessToken);
-    localStorage.setItem("adminRefreshToken", result.refreshToken);
-    localStorage.setItem("accessToken", result.accessToken);
-    localStorage.setItem("refreshToken", result.refreshToken);
-  } else {
-    localStorage.setItem("accessToken", result.accessToken);
-    localStorage.setItem("refreshToken", result.refreshToken);
-  }
+const persist = (_result: AuthResponse, _isAdmin = false) => {
+  localStorage.removeItem("accessToken");
+  localStorage.removeItem("refreshToken");
+  localStorage.removeItem("adminAccessToken");
+  localStorage.removeItem("adminRefreshToken");
 };
 
 
@@ -29,35 +22,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       const profile = await userApi.profile.get();
       setUser({ ...profile, isAdmin: localStorage.getItem("isAdmin") === "true" });
     } catch (err) {
-      const isAdmin = localStorage.getItem("isAdmin") === "true";
-      if (isAdmin && localStorage.getItem("accessToken")) {
-        setUser((prev) => prev ?? {
-          _id: "admin",
-          userID: "ADMIN",
-          email: "bonifacemiracle23@gmail.com",
-          firstName: "Super",
-          lastName: "Admin",
-          balance: 0,
-          totalWithdraw: 0,
-          totalDeposit: 0,
-          transactionCount: 0,
-          isSuspended: false,
-          isAdmin: true,
-          createdAt: new Date().toISOString(),
-          updatedAt: new Date().toISOString(),
-        });
-        return;
-      }
       throw err;
     }
   }, []);
 
   useEffect(() => {
-    if (!localStorage.getItem("accessToken")) {
-      setLoading(false);
-      return;
-    }
-    refreshProfile()
+refreshProfile()
       .catch(() => {
         localStorage.removeItem("accessToken");
         localStorage.removeItem("refreshToken");
@@ -170,3 +140,5 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   return <AuthContext.Provider value={{ user, loading, register, login, signInWithGoogle, signInWithApple, logout, refreshProfile }}>{children}</AuthContext.Provider>;
 }
 export function useAuth() { const value = useContext(AuthContext); if (!value) throw new Error("useAuth must be used within AuthProvider"); return value; }
+
+

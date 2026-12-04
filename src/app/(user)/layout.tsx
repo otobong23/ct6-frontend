@@ -2,16 +2,16 @@
 
 import React, { useEffect } from "react";
 import { useRouter } from "next/navigation";
+import { userApi } from "@/lib/endpoints";
 
 export default function DashboardLayout({ children }: { children: React.ReactNode }) {
   const router = useRouter();
 
   useEffect(() => {
-    const token = localStorage.getItem("accessToken");
-    if (!token) {
-      router.replace("/");
-    }
+    let active = true;
+    userApi.profile.get().catch(() => { if (active) router.replace("/"); });
+    return () => { active = false; };
   }, [router]);
 
-  return <>{children}</>
+  return <>{children}</>;
 }

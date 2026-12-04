@@ -32,7 +32,6 @@ import {
   type LoginDto,
   type PaginationQuery,
   type ProviderSignInDto,
-  type RefreshTokenDto,
   type ResetPasswordDto,
   type SignUpDto,
   type SuccessMessageResponse,
@@ -75,7 +74,7 @@ export const authApi = {
   forgotPassword: (data: ForgotPasswordDto) => api<ForgotPasswordResponse>("/auth/forgot-password", { method: "POST", ...jsonBody(data) }),
   verifyPasswordResetCode: (data: VerifyPasswordResetCodeDto) => api<VerifyPasswordResetCodeResponse>("/auth/verify-reset-code", { method: "POST", ...jsonBody(data) }),
   resetPassword: (data: ResetPasswordDto) => api<AuthResponse>("/auth/reset-password", { method: "POST", ...jsonBody(data) }),
-  refresh: (data: RefreshTokenDto) => api<AuthResponse>("/auth/refresh", { method: "POST", ...jsonBody(data) }),
+  refresh: () => api<AuthResponse>("/auth/refresh", { method: "POST" }),
   logout: () => api<SuccessMessageResponse>("/auth/logout", { method: "POST" }),
 };
 
@@ -146,5 +145,7 @@ export const adminApi = {
     detachUser: (data: DetachUserDto) => api<ApiMessageResponse>("/admin/detachUser", { method: "PATCH", ...jsonBody(data) }),
   },
 };
+
+
 
 

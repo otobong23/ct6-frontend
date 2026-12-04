@@ -11,9 +11,8 @@ export interface ProviderSignInDto { idToken: string; firstName?: string; lastNa
 export interface ForgotPasswordDto { email: string }
 export interface VerifyPasswordResetCodeDto { email: string; code: string }
 export interface ResetPasswordDto { token: string; newPassword: string }
-export interface RefreshTokenDto { refreshToken: string }
 export interface AuthUser { _id: string; userID: string; email: string; firstName: string; lastName: string; authType?: string }
-export interface AuthResponse extends SuccessMessageResponse { accessToken: string; refreshToken: string; user: AuthUser }
+export interface AuthResponse extends SuccessMessageResponse { user: AuthUser }
 export interface ForgotPasswordResponse extends SuccessMessageResponse { code?: string }
 export interface VerifyPasswordResetCodeResponse extends SuccessMessageResponse { token: string }
 
@@ -152,4 +151,6 @@ export interface EndpointResponses {
   "admin.crews.search": CrewResponse[];
   "admin.crews.detachUser": ApiMessageResponse;
 }
+
+
 

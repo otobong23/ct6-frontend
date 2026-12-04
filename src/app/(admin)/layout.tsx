@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Icon } from "@iconify/react";
 import { adminNavLinks } from "@/constants/admin-data";
 import { Logo } from "@/components/Logo";
+import { authApi, userApi } from "@/lib/endpoints";
 export default function AdminLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
@@ -13,10 +14,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
 
   React.useEffect(() => {
     if (pathname === "/admin/login") return;
-    const token = localStorage.getItem("adminAccessToken") || localStorage.getItem("accessToken");
-    if (!token) {
-      router.replace("/admin/login");
-    }
+    if (localStorage.getItem("isAdmin") !== "true") { router.replace("/admin/login"); return; }
+    userApi.profile.get().then((profile) => { if (!profile.isAdmin) router.replace("/admin/login"); }).catch(() => router.replace("/admin/login"));
   }, [pathname, router]);
 
   // If on admin login page, bypass dashboard shell
@@ -25,12 +24,10 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
   }
 
   const handleLogout = async () => {
-    localStorage.removeItem("adminAccessToken");
-    localStorage.removeItem("adminRefreshToken");
-    localStorage.removeItem("accessToken");
-    localStorage.removeItem("refreshToken");
-    localStorage.removeItem("isAdmin");
-    router.replace("/admin/login");
+    try { await authApi.logout(); } finally {
+      localStorage.removeItem("isAdmin");
+      router.replace("/admin/login");
+    }
   };
 
   const displayName = "Administrator";
@@ -236,3 +233,8 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       </div>
   );
 }
+
+
+
+
+
